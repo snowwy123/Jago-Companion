@@ -61,3 +61,7 @@ ExplorerPreview.cs owns the opt-in Space hook. It accepts only Explorer file-lis
 Run Source/Tests/run-preview-checks.ps1 -Output <fresh test directory> after Build.ps1. Optional synthetic sample.pdf and seek-fixture.mp4 enable document/video checks. Set JAGO_PREVIEW_EXPLORER_TEST=1 to additionally open, select within and close a test-only Explorer folder. The callback test uses that folder's real focused view without injecting keyboard input into user applications. JAGO_PREVIEW_CACHE isolates document browser storage.
 
 References: Windows ShellFolderView SelectedItems and LowLevelKeyboardProc documentation; QuickLook and PowerToys Peek informed the interaction. No code was imported from their repositories. Office engines, Library/Board actions, custom shortcuts, Desktop and alternative file-manager integration remain future extensions. Current matching targets classic Explorer file-list HWND classes; Windows 11 tab/focus variations need additional real-PC testing.
+
+## Interface
+
+Source/Look holds the shared look (edit it in Jago-Suite/Suite/Look, then run sync.cjs there). ThemeWidgets.cs maps each appearance onto it, and Interface.cs lays out the bar, the writing row and the Read / Edit / Tasks switch after the features have set themselves up. New commands belong with their feature; place them in Interface.cs.
