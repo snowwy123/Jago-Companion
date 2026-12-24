@@ -13,7 +13,7 @@ $recordingLibrary=Join-Path $PSScriptRoot 'Dependencies\ScreenRecorderLib\Screen
 if($LASTEXITCODE -ne 0){throw 'Recorder build failed'}
 Copy-Item -LiteralPath $recordingLibrary -Destination (Join-Path $PSScriptRoot 'ScreenRecorderLib.dll') -Force
 
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ /utf8output ('/out:'+(Join-Path $PSScriptRoot 'Jago-Update.exe')) ('/win32icon:'+(Join-Path $PSScriptRoot 'Brand\Companion.ico')) /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'UpdateAssist.cs') (Join-Path $PSScriptRoot 'Source\UpdateProtocol.cs')
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /utf8output ('/out:'+(Join-Path $PSScriptRoot 'Jago-Update.exe')) ('/win32icon:'+(Join-Path $PSScriptRoot 'Brand\Companion.ico')) /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'UpdateAssist.cs') (Join-Path $PSScriptRoot 'Source\Look\JagoLook.cs') (Join-Path $PSScriptRoot 'Source\UpdateProtocol.cs')
 if($LASTEXITCODE -ne 0){throw 'Update assistant build failed'}
 
 $webPreview=Join-Path $PSScriptRoot 'Dependencies\WebView2'

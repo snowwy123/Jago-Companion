@@ -8,7 +8,7 @@ static class Native {
 
  [DllImport("user32.dll")]internal static extern bool ShowWindow(IntPtr h,int command);
 
- [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr SendMessage(IntPtr h,int message,IntPtr value,string text);internal static void Cue(TextBoxBase box,string text){var rich=box as SpellTextBox;if(rich!=null){rich.Placeholder=text;rich.Invalidate();return;}SendMessage(box.Handle,0x1501,new IntPtr(1),text);}
+ internal static void Cue(TextBoxBase box,string text){var rich=box as SpellTextBox;if(rich!=null){rich.Placeholder=text;rich.Invalidate();return;}JagoLook.Hint(box,text);}
 
 
 
@@ -125,4 +125,4 @@ sealed partial class CaptureEditor:Form {internal Bitmap image;readonly Companio
 
 }
 
-sealed class ImagePin:Form {readonly Image copy;internal ImagePin(Image source,Companion parent){copy=new Bitmap(source);Text="Pinned capture · close to dismiss";Size=new Size(Math.Min(600,source.Width+20),Math.Min(600,source.Height+50));TopMost=true;Icon=parent.Icon;var p=new PictureBox{Dock=DockStyle.Fill,Image=copy,SizeMode=PictureBoxSizeMode.Zoom};Controls.Add(p);FormClosed+=(s,e)=>copy.Dispose();}}
+sealed class ImagePin:Form {readonly Image copy;internal ImagePin(Image source,Companion parent){copy=new Bitmap(source);JagoLook.TitleBar(this,parent.BarSkin().Bar,parent.BarSkin().BarText);BackColor=JagoSkin.For(parent.store.Pref.Theme).Panel;Text="Pinned capture · close to dismiss";Size=new Size(Math.Min(600,source.Width+20),Math.Min(600,source.Height+50));TopMost=true;Icon=parent.Icon;var p=new PictureBox{Dock=DockStyle.Fill,Image=copy,SizeMode=PictureBoxSizeMode.Zoom};Controls.Add(p);FormClosed+=(s,e)=>copy.Dispose();}}

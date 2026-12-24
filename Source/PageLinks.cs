@@ -58,7 +58,7 @@ sealed partial class Companion {
     using (var f = Dialog("Link to a page", 460, 480)) {
       const string make = "New page: ";
       var find = new TextBox { Dock = DockStyle.Top };
-      var list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 11), AccessibleName = "Pages" };
+      var list = new ThemeList { Dock = DockStyle.Fill, IntegralHeight = false, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 11), AccessibleName = "Pages" };
       var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 10, 0, 0) };
       var use = new JagoButton { Text = "Add link", AutoSize = true, Tag = "go" };
       var gap = new Panel { Dock = DockStyle.Top, Height = 10 };

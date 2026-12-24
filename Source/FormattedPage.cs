@@ -20,7 +20,7 @@ sealed class FormattedPage : RichTextBox {
   internal readonly List<Tuple<int, int>> sourceLines = new List<Tuple<int, int>>();
   readonly List<Tuple<int, Font>> runs = new List<Tuple<int, Font>>();
   readonly List<Jump> jumps = new List<Jump>();
-  static readonly Regex Marks = new Regex(@"\*\*(?<bold>.+?)\*\*|\[\[(?<page>[^\[\]\r\n]{1,120})\]\]|(?<picture>!)?\[(?<label>[^\]]*)\]\((?<address>[^)]+)\)");
+  static readonly Regex Marks = new Regex(@"`(?<code>[^`]+)`|\*\*(?<bold>.+?)\*\*|~~(?<gone>.+?)~~|(?<![\w*])\*(?<italic>[^\s*](?:[^*]*[^\s*])?)\*(?![\w*])|(?<![\w_])_(?<italic>[^\s_](?:[^_]*[^\s_])?)_(?![\w_])|\[\[(?<page>[^\[\]\r\n]{1,120})\]\]|(?<picture>!)?\[(?<label>[^\]]*)\]\((?<address>[^)]+)\)");
   static readonly Regex Picture = new Regex(@"^\s*!\[[^\]]*\]\((?<address>[^)]+)\)\s*$");
 
   internal Action<string> LinkedPage = title => { }, LinkedAddress = address => { };
@@ -90,6 +90,9 @@ sealed class FormattedPage : RichTextBox {
     foreach (Match m in Marks.Matches(line)) {
       AddRun(line.Substring(at, m.Index - at), font);
       if (m.Groups["bold"].Success) using (var strong = new Font(font, font.Style | FontStyle.Bold)) AddRun(m.Groups["bold"].Value, strong);
+      else if (m.Groups["italic"].Success) using (var lean = new Font(font, font.Style | FontStyle.Italic)) AddRun(m.Groups["italic"].Value, lean);
+      else if (m.Groups["gone"].Success) using (var gone = new Font(font, font.Style | FontStyle.Strikeout)) AddRun(m.Groups["gone"].Value, gone);
+      else if (m.Groups["code"].Success) using (var typed = new Font("Consolas", font.Size, font.Style)) AddRun(m.Groups["code"].Value, typed);
       else if (m.Groups["page"].Success) AddJump(m.Groups["page"].Value.Trim(), font, m.Groups["page"].Value.Trim(), null);
       else AddJump(m.Groups["label"].Value == "" ? m.Groups["address"].Value : m.Groups["label"].Value, font, null, m.Groups["address"].Value);
       at = m.Index + m.Length;
@@ -109,17 +112,20 @@ sealed class FormattedPage : RichTextBox {
       if (raw.StartsWith("```")) { code = !code; continue; }
       sourceLines.Add(Tuple.Create(TextLength, sourceLine));
       string line = raw;
-      int level = 0;
+      int level = 0; bool quote = false;
       if (!code) {
         var picture = Picture.Match(line);
         if (picture.Success && AddPicture(picture.Groups["address"].Value)) { AddRun("\n", font); continue; }
         var heading = Regex.Match(line, @"^(#{1,6})\s+(.*)$");
         if (heading.Success) { level = heading.Groups[1].Length; line = heading.Groups[2].Value; }
         var task = Regex.Match(line, @"^\s*- \[([ xX])\] (.*)$");
-        if (task.Success) line = (task.Groups[1].Value == " " ? "☐ " : "☑ ") + TaskDates.Friendly(task.Groups[2].Value, DateTime.Today);
-        else line = Regex.Replace(line, @"^\s*- ", "• ");
+        if (task.Success) line = (task.Groups[1].Value == " " ? "☐ " : "☑  ") + TaskDates.Friendly(task.Groups[2].Value, DateTime.Today);
+        else if (Regex.IsMatch(line, @"^\s*([-*_])(\s*\1){2,}\s*$")) line = new string('─', 24);
+        else if (Regex.IsMatch(line, @"^\s*>")) { quote = true; line = Regex.Replace(line, @"^\s*(>\s?)+", ""); }
+        else line = Regex.Replace(line, @"^(\s*)[-*+] ", m => m.Groups[1].Length > 1 ? new string(' ', m.Groups[1].Length * 2) + "◦ " : "• ");
       }
-      using (var baseFont = new Font(code ? "Consolas" : font.FontFamily.Name, level > 0 ? font.Size + Math.Max(2, 10 - level * 2) : font.Size, level > 0 ? FontStyle.Bold : font.Style)) {
+      using (var baseFont = new Font(code ? "Consolas" : font.FontFamily.Name, level > 0 ? font.Size + Math.Max(2, 10 - level * 2) : font.Size, level > 0 ? FontStyle.Bold : quote ? font.Style | FontStyle.Italic : font.Style)) {
+        if (quote) AddRun("│   ", font);
         if (code) AddRun(line, baseFont);
         else AddWords(line, baseFont);
         AddRun("\n", baseFont);

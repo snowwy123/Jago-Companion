@@ -139,7 +139,7 @@ sealed partial class CaptureEditor {
       var look = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom }; var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 190 };
       var colour = new ThemeComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 }; colour.Items.AddRange(pairs.Keys.ToArray()); colour.SelectedIndex = 0;
       var shape = new ThemeComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 }; shape.Items.AddRange(new object[] { "Same shape", "Wide · 16:9", "Square", "Portrait · 4:5" }); shape.SelectedIndex = 0;
-      var room = new ThemeNumber { Minimum = 2, Maximum = 30, Value = 8, Width = 90 }; var round = new CheckBox { Text = "Rounded corners", Checked = true, AutoSize = true }; var shadow = new CheckBox { Text = "Soft shadow", Checked = true, AutoSize = true };
+      var room = new ThemeNumber { Minimum = 2, Maximum = 30, Value = 8, Width = 90 }; var round = new JagoCheck { Text = "Rounded corners", Checked = true, AutoSize = true }; var shadow = new JagoCheck { Text = "Soft shadow", Checked = true, AutoSize = true };
       var use = new JagoButton { Text = "Use backdrop", AutoSize = true, DialogResult = DialogResult.OK }; var not = new JagoButton { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
       Action<string, Control> put = (label, control) => { var cell = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false }; cell.Controls.Add(new Label { Text = label, AutoSize = true }); cell.Controls.Add(control); row.Controls.Add(cell); };
       put("Colour", colour); put("Shape", shape); put("Room, %", room); row.Controls.Add(round); row.Controls.Add(shadow); row.SetFlowBreak(shadow, true); row.Controls.Add(use); row.Controls.Add(not);
@@ -173,7 +173,7 @@ static class CaptureWindows {
 
 // A small counter in the corner. It closes before the picture is taken.
 sealed class CaptureCountdown : Form {
-  internal CaptureCountdown() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; Size = new Size(120, 120); var area = Screen.FromPoint(Cursor.Position).WorkingArea; Location = new Point(area.Right - 144, area.Bottom - 144); BackColor = Color.FromArgb(28, 34, 40); ForeColor = Color.FromArgb(242, 174, 46); DoubleBuffered = true; }
+  internal CaptureCountdown() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; Size = new Size(120, 120); var area = Screen.FromPoint(Cursor.Position).WorkingArea; Location = new Point(area.Right - 144, area.Bottom - 144); BackColor = Color.FromArgb(20, 37, 43); ForeColor = Color.FromArgb(242, 177, 44); DoubleBuffered = true; using (var path = JagoLook.Round(new RectangleF(0, 0, Width, Height), 22)) Region = new Region(path); }
   protected override bool ShowWithoutActivation { get { return true; } }
   protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000; return p; } }
   internal int Left_; internal void Tick(int seconds) { Left_ = seconds; Invalidate(); Update(); }

@@ -6,7 +6,7 @@ sealed partial class Companion {
   previewToggle=new ToolStripMenuItem("Explorer previews · Space"){Checked=store.Pref.FilePreviewEnabled,CheckOnClick=true};
   previewToggle.CheckedChanged+=(s,e)=>SetFilePreview(previewToggle.Checked);
   if(tray!=null)tray.ContextMenuStrip.Items.Insert(5,previewToggle);
-  var menu=new ToolStripDropDownButton("Files");menu.DropDownItems.Add("Preview file…",null,(s,e)=>PickPreviewFile());menu.DropDownItems.Add("Explorer previews…",null,(s,e)=>Settings());top.Items.Insert(Math.Min(4,top.Items.Count),menu);
+  var menu=new ToolStripDropDownButton("Files");menu.DropDownItems.Add("Preview file…",null,(s,e)=>PickPreviewFile());menu.DropDownItems.Add("Explorer previews…",null,(s,e)=>Settings("Files"));top.Items.Insert(Math.Min(4,top.Items.Count),menu);
   SetFilePreview(store.Pref.FilePreviewEnabled);
  }
  internal void SetFilePreview(bool enabled){
