@@ -8,7 +8,7 @@ Write a quick note, keep a task list beside your work, or grab a screenshot or s
 
 Install with Jago Suite, or extract the portable download and open **Jago-Companion.exe**.
 
-Open Companion to write a note or pin a sticky. For quick screenshots, pin Jago Capture to your taskbar.
+Open Companion to write a note or pin a sticky. **Today** gathers the open tasks from every page: type “call Sam friday” and it gets its day. Write `[[Page name]]` to link one page to another. For quick screenshots, pin Jago Capture to your taskbar.
 
 [Find Jago Suite and downloads](https://jagosuite.co.uk/)
 

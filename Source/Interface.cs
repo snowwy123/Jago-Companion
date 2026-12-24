@@ -67,6 +67,7 @@ sealed partial class Companion {
     more.DropDownItems.Insert(1, new ToolStripMenuItem("Preview in browser", null, (s, e) => Guard(Preview)));
     more.DropDownItems.Insert(2, new ToolStripMenuItem("Export…", null, (s, e) => Guard(Export)));
     more.DropDownItems.Insert(3, new ToolStripSeparator());
+    more.DropDownItems.Insert(0, new ToolStripMenuItem("Link to a page…", null, (s, e) => Guard(LinkToPage)) { ShortcutKeyDisplayString = "Ctrl K" });
     format.Items.Add(more);
     foreach (var strip in new[] { top, quick, format, memoTools }) { strip.Font = new Font("Segoe UI Semibold", 9.5f); foreach (ToolStripItem item in strip.Items) if (item != brandItem) item.Padding = new Padding(JagoLook.Px(5), JagoLook.Px(3), JagoLook.Px(5), JagoLook.Px(3)); }
     top.Padding = new Padding(JagoLook.Px(8), JagoLook.Px(5), JagoLook.Px(8), JagoLook.Px(5));
