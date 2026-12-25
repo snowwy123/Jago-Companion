@@ -10,25 +10,28 @@ sealed class SlimScroll : Control {
   sealed class NoBar : NativeWindow { protected override void WndProc(ref Message m) { if (m.Msg == 0x83) { int style = GetWindowLong(Handle, -16); if ((style & 0x200000) != 0) SetWindowLong(Handle, -16, style & ~0x200000); } base.WndProc(ref m); } }
   readonly NoBar noBar = new NoBar();
   readonly RichTextBox field; readonly Timer watch = new Timer { Interval = 120 };
+  internal Func<Color> Paper; // what is really behind the bar when the note is see-through
   internal bool Awake; // only while the sticky is in use
   int total, at, held = -1, heldAt;
   internal SlimScroll(RichTextBox box) {
     field = box; field.ScrollBars = RichTextBoxScrollBars.None; Width = JagoLook.Px(11); TabStop = false; Visible = false; AccessibleRole = AccessibleRole.ScrollBar;
     SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); SetStyle(ControlStyles.Selectable, false);
     if (field.IsHandleCreated) noBar.AssignHandle(field.Handle); field.HandleCreated += (s, e) => noBar.AssignHandle(field.Handle); field.HandleDestroyed += (s, e) => noBar.ReleaseHandle();
+    field.SizeChanged += (s, e) => Follow(); field.LocationChanged += (s, e) => Follow();
     field.Parent.Controls.Add(this); BringToFront();
     field.MouseWheel += (s, e) => { var handled = e as HandledMouseEventArgs; if (handled != null) handled.Handled = true; Go(at - e.Delta * 3 * field.Font.Height / 120); };
     field.VScroll += (s, e) => Look(); field.Resize += (s, e) => Look(); field.VisibleChanged += (s, e) => Look(); watch.Tick += (s, e) => Look(); watch.Start(); Disposed += (s, e) => watch.Dispose();
   }
   internal int Most { get { return Math.Max(0, total - field.ClientSize.Height); } }
   internal int At { get { return at; } }
+  void Follow() { if (IsDisposed || field.IsDisposed) return; var place = new Rectangle(field.Right - Width - 2, field.Top + 2, Width, Math.Max(10, field.Height - 4)); if (Bounds != place) Bounds = place; }
   internal void Look() {
     if (IsDisposed || field.IsDisposed || !field.IsHandleCreated) return;
     var point = Point.Empty; SendMessage(field.Handle, 0x4DD, IntPtr.Zero, ref point);
     int height = field.GetPositionFromCharIndex(field.TextLength).Y + point.Y + field.Font.Height + 8;
     bool show = Awake && field.Visible && height > field.ClientSize.Height + 4;
     if (height != total || point.Y != at) { total = height; at = point.Y; Invalidate(); }
-    var place = new Rectangle(field.Right - Width - 2, field.Top + 2, Width, Math.Max(10, field.Height - 4)); if (Bounds != place) Bounds = place;
+    Follow();
     if (BackColor != field.BackColor) BackColor = field.BackColor; if (Visible != show) { Visible = show; if (show) BringToFront(); }
   }
   internal void Go(int to) { Look(); var point = new Point(0, Math.Max(0, Math.Min(Most, to))); SendMessage(field.Handle, 0x4DE, IntPtr.Zero, ref point); field.Invalidate(); Look(); }
@@ -37,5 +40,5 @@ sealed class SlimScroll : Control {
   protected override void OnMouseMove(MouseEventArgs e) { if (held >= 0) Go(heldAt + (int)((e.Y - held) / Math.Max(1, Height - Thumb().Height) * Most)); }
   protected override void OnMouseUp(MouseEventArgs e) { held = -1; Capture = false; Invalidate(); }
   protected override void OnMouseWheel(MouseEventArgs e) { Go(at - e.Delta * 3 * field.Font.Height / 120); }
-  protected override void OnPaint(PaintEventArgs e) { e.Graphics.Clear(BackColor); e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; var thumb = Thumb(); using (var path = JagoLook.Round(thumb, thumb.Width / 2)) using (var brush = new SolidBrush(JagoLook.Mix(BackColor, field.ForeColor, held >= 0 ? .6f : .32f))) e.Graphics.FillPath(brush, path); }
+  protected override void OnPaint(PaintEventArgs e) { bool clear = Paper != null && FindForm() != null && BackColor == FindForm().TransparencyKey; e.Graphics.Clear(BackColor); e.Graphics.SmoothingMode = clear ? SmoothingMode.None : SmoothingMode.AntiAlias; var thumb = Thumb(); using (var path = JagoLook.Round(thumb, thumb.Width / 2)) using (var brush = new SolidBrush(JagoLook.Mix(clear ? Paper() : BackColor, field.ForeColor, held >= 0 ? .6f : .32f))) e.Graphics.FillPath(brush, path); }
 }

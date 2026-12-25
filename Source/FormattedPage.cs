@@ -60,7 +60,7 @@ sealed class FormattedPage : RichTextBox {
     return font;
   }
   protected override void WndProc(ref Message m) {
-    base.WndProc(ref m);
+    if (m.Msg == 0xF && SolidGlyphs) SolidText.Blank(this); else base.WndProc(ref m);
     if (m.Msg == 0xF && SolidGlyphs) SolidText.Paint(this, FontAt);
   }
   void ClearRuns() {
