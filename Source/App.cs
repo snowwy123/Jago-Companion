@@ -2,7 +2,7 @@
 
 using System;using System.IO;using System.Linq;using System.Text;using System.Drawing;using System.Windows.Forms;using System.Collections.Generic;using System.Diagnostics;using System.Threading;using System.Threading.Tasks;using System.IO.Pipes;using System.Runtime.InteropServices;using System.Security.Cryptography;using System.IO.Compression;
 
-[assembly:System.Reflection.AssemblyTitle("Jago Companion")][assembly:System.Reflection.AssemblyProduct("Jago Companion")][assembly:System.Reflection.AssemblyVersion("0.12.0.0")]
+[assembly:System.Reflection.AssemblyTitle("Jago Companion")][assembly:System.Reflection.AssemblyProduct("Jago Companion")][assembly:System.Reflection.AssemblyVersion("0.13.0.0")]
 
 static class Program {
 
