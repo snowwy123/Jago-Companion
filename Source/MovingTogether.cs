@@ -36,11 +36,11 @@ sealed class MovingTogether : NativeWindow {
   // Pulling the left or top edge also moves the note, so its text goes along at once and is redrawn a moment later.
   void Carry() {
     Native.RECT now; if (!Native.GetWindowRect(form.Handle, out now)) return; int dx = now.Left - last.X, dy = now.Top - last.Y; last = new Point(now.Left, now.Top); if (dx == 0 && dy == 0) return;
-    foreach (var text in form.OwnedForms.Where(f => (f is SmoothTextSurface || f is SmoothTasksSurface) && f.IsHandleCreated && f.Visible)) { Native.RECT at; if (Native.GetWindowRect(text.Handle, out at)) SetWindowPos(text.Handle, IntPtr.Zero, at.Left + dx, at.Top + dy, 0, 0, 0x215); }
+    foreach (var text in form.OwnedForms.Where(f => f is ISmoothSurface && f.IsHandleCreated && f.Visible)) { Native.RECT at; if (Native.GetWindowRect(text.Handle, out at)) SetWindowPos(text.Handle, IntPtr.Zero, at.Left + dx, at.Top + dy, 0, 0, 0x215); }
   }
   void Pull(Rectangle to) {
     Native.RECT now; var plate = backing(); if (plate == null || plate.IsDisposed || !plate.IsHandleCreated || !plate.Visible || !Native.GetWindowRect(form.Handle, out now) || now.Rect == to) return;
-    int dx = to.X - now.Left, dy = to.Y - now.Top; var words = form.OwnedForms.Where(f => (f is SmoothTextSurface || f is SmoothTasksSurface) && f.IsHandleCreated && f.Visible).ToArray(); IntPtr step = BeginDeferWindowPos(words.Length + 1);
+    int dx = to.X - now.Left, dy = to.Y - now.Top; var words = form.OwnedForms.Where(f => f is ISmoothSurface && f.IsHandleCreated && f.Visible).ToArray(); IntPtr step = BeginDeferWindowPos(words.Length + 1);
     if (step != IntPtr.Zero) step = DeferWindowPos(step, form.Handle, IntPtr.Zero, to.X, to.Y, to.Width, to.Height, 0x214);
     if (dx != 0 || dy != 0) foreach (var text in words) { Native.RECT at; if (step == IntPtr.Zero || !Native.GetWindowRect(text.Handle, out at)) return; step = DeferWindowPos(step, text.Handle, IntPtr.Zero, at.Left + dx, at.Top + dy, 0, 0, 0x215); }
     if (step == IntPtr.Zero) return; ((BackgroundPlate)plate).Draw(to); var was = last; last = to.Location; if (!EndDeferWindowPos(step)) last = was;
@@ -48,7 +48,7 @@ sealed class MovingTogether : NativeWindow {
   void Shift(int x, int y) {
     Native.RECT now; if (!Native.GetWindowRect(form.Handle, out now)) return; int dx = x - now.Left, dy = y - now.Top; if (dx == 0 && dy == 0) return;
     var windows = new List<IntPtr>(); var plate = backing(); if (plate != null && !plate.IsDisposed && plate.IsHandleCreated && plate.Visible) windows.Add(plate.Handle);
-    windows.AddRange(form.OwnedForms.Where(f => (f is SmoothTextSurface || f is SmoothTasksSurface) && f.IsHandleCreated && f.Visible).Select(f => f.Handle));
+    windows.AddRange(form.OwnedForms.Where(f => f is ISmoothSurface && f.IsHandleCreated && f.Visible).Select(f => f.Handle));
     if (windows.Count == 0) { SetWindowPos(form.Handle, IntPtr.Zero, x, y, 0, 0, 0x215); return; }
     windows.Add(form.Handle); IntPtr step = BeginDeferWindowPos(windows.Count);
     foreach (var window in windows) { Native.RECT at; if (step == IntPtr.Zero || !Native.GetWindowRect(window, out at)) return; step = DeferWindowPos(step, window, IntPtr.Zero, at.Left + dx, at.Top + dy, 0, 0, 0x215); }

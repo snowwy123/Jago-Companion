@@ -12,6 +12,8 @@ sealed class ResizeFrames {
     var result = new ResizeFrames { Name = name }; var start = form.Bounds; int grow = 170; var area = new Rectangle(start.X - grow - 12, start.Y - 12, start.Width + grow * 2 + 24, start.Height + grow + 24);
     using (var sheet = new Form { FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Bounds = area, BackColor = Sheet, TopMost = true }) {
       sheet.Show(); form.TopMost = true; form.Activate(); form.BringToFront(); Settle(500);
+      // Windows will not lift a window over the sheet while somebody is working in another program.
+      if (!SurfaceOrder.High(form.Handle)) throw new Exception("SKIPPED: another program is in front, so " + name + " cannot be photographed");
       var shots = new List<int[]>(); bool stop = false; Exception failed = null;
       var camera = new Thread(() => { try { using (var bitmap = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb)) using (var g = Graphics.FromImage(bitmap)) while (!Volatile.Read(ref stop) && shots.Count < 220) { g.CopyFromScreen(area.Location, Point.Empty, area.Size); var data = bitmap.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb); var copy = new int[area.Width * area.Height]; Marshal.Copy(data.Scan0, copy, 0, copy.Length); bitmap.UnlockBits(data); shots.Add(copy); Thread.Sleep(5); } } catch (Exception e) { failed = e; } });
       camera.Start(); Settle(120);
@@ -27,6 +29,7 @@ sealed class ResizeFrames {
     return result;
   }
   static void Settle(int ms) { var clock = System.Diagnostics.Stopwatch.StartNew(); while (clock.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(2); } }
+  static void Keep(int[] shot, Rectangle area, string file) { using (var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb)) { var data = picture.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb); Marshal.Copy(shot, 0, data.Scan0, shot.Length); picture.UnlockBits(data); picture.Save(file); } }
   static void Read(ResizeFrames result, List<int[]> shots, Rectangle area, Rectangle start, Rectangle words, bool drag, string folder) {
     int blackAtRest = 0, fullInk = 0, gap = 0, saved = 0;
     for (int f = 0; f < shots.Count; f++) {
@@ -36,9 +39,9 @@ sealed class ResizeFrames {
       for (int x = left + words.Left; x < Math.Min(area.Width, left + words.Right); x++) for (int y = top; y < top + words.Height; y++) { int p = shot[y * area.Width + x]; int apart = Math.Abs((p >> 16 & 255) - (back >> 16 & 255)) + Math.Abs((p >> 8 & 255) - (back >> 8 & 255)) + Math.Abs((p & 255) - (back & 255)); if (apart > 150) { ink++; if (first < 0) first = x - left; } }
       for (int y = start.Top - area.Top + rise + 30; y < start.Bottom - area.Top + rise - 30; y += 2) for (int x = (drag ? left : Math.Max(left, start.Left - area.Left)) + 30; x < (drag ? left + start.Width : start.Right - area.Left) - 30; x += 2) if (IsSheet(shot[y * area.Width + x])) hole++;
       int black = 0; for (int i = 0; i < shot.Length; i += 3) { int p = shot[i]; int r = p >> 16 & 255, g = p >> 8 & 255, b = p & 255; if (r + g + b < 24 || g < 6 && r < 100 && Math.Abs(r - b) < 6) black++; /* also black seen through the backing */ }
-      if (f == 0) { blackAtRest = black; fullInk = ink; gap = first; if (ink < 40) throw new Exception(result.Name + ": the test line was not on screen"); }
+      if (f == 0) { blackAtRest = black; fullInk = ink; gap = first; if (ink < 40) { if (folder != null) Keep(shot, area, Path.Combine(folder, "resize-missing.png")); throw new Exception(result.Name + ": the test line was not on screen at " + words); } }
       bool bad = false; if (black > blackAtRest + 150) { result.Edges++; bad = true; } if (hole > 20) { result.Holes++; bad = true; } else if (ink < fullInk * .8 || ink > fullInk * 1.25) { result.Blinks++; bad = true; } else if (Math.Abs(first - gap) > 1) { result.Drifts++; bad = true; }
-      if (folder != null && (f == 0 || f == shots.Count / 3 || bad && saved++ < 4)) using (var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb)) { var data = picture.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb); Marshal.Copy(shot, 0, data.Scan0, shot.Length); picture.UnlockBits(data); picture.Save(Path.Combine(folder, "resize-" + result.Name.Replace(' ', '-') + "-" + f + ".png")); }
+      if (folder != null && (f == 0 || f == shots.Count / 3 || bad && saved++ < 4)) Keep(shot, area, Path.Combine(folder, "resize-" + result.Name.Replace(' ', '-') + "-" + f + ".png"));
     }
   }
 }

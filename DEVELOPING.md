@@ -65,3 +65,13 @@ References: Windows ShellFolderView SelectedItems and LowLevelKeyboardProc docum
 ## Interface
 
 Source/Look holds the shared look (edit it in Jago-Suite/Suite/Look, then run sync.cjs there). ThemeWidgets.cs maps each appearance onto it, and Interface.cs lays out the bar, the writing row and the Read / Edit / Tasks switch after the features have set themselves up. New commands belong with their feature; place them in Interface.cs.
+
+## See-through notes
+
+Only lettering, ticks and symbols stay solid on a see-through note. ClearBars.cs handles titles, status lines, toolbars, window buttons, action buttons, the task field and the scroll bar: the control paints itself in the transparency key colour, and its marks go on a `SmoothFace` surface above. Clicks on the clear parts arrive through `NoteBackground.Forward`, so a new kind of control needs a branch in `ClearBars.Click`. Never set `TopMost` on a surface (it takes the keyboard and shuts menus) and never lower one (that lowers its note): use `SurfaceOrder.Match`. The notebook's coloured title bar and the chosen tab stay solid on purpose.
+
+`JAGO_COMPANION_CLEAR_CHECK=1` with run-checks.py photographs each kind of note over two colours, measures what is solid and clicks through the bars. It and run-resize-checks.py need the screen to themselves; the second stops with SKIPPED when another program is in front.
+
+## Text in pictures
+
+ImageTextEngine.ps1 is identical to Library's copy. It adds a border, reads again at 2x and 3x when lettering is small, tries quarter turns when a reading is poor, and returns both lines and paragraphs. "Copy text" on the Capture menu reads any dragged area. Languages are those installed in Windows; joined handwriting and code symbols are the weak spots.

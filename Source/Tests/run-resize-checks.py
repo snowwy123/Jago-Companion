@@ -3,6 +3,9 @@ from pathlib import Path
 import os,subprocess,json,time
 repo=Path(__file__).resolve().parents[2];work=Path(os.environ.get('JAGO_COMPANION_TEST_WORK',str(repo/'Source/Tests/Run')))/('resize-'+time.strftime('%Y%m%d-%H%M%S'));work.mkdir(parents=True)
 subprocess.run([str(repo/'Jago-Companion.exe'),'--test',str(work)],env={**os.environ,'JAGO_SUITE_ROOT':str(work/'Suite'),'JAGO_COMPANION_RESIZE':'1'},timeout=90)
+if not (work/'resize-result.json').exists():
+    error=json.loads((work/'result.json').read_text()).get('error','') if (work/'result.json').exists() else 'Companion gave no result'
+    print(error.splitlines()[0]);raise SystemExit(2 if 'SKIPPED' in error else 1)
 bad=[]
 for r in json.loads((work/'resize-result.json').read_text()):
     print(r)
