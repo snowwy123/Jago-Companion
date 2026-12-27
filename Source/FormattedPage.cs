@@ -74,16 +74,29 @@ sealed class FormattedPage : RichTextBox {
   internal void AddRun(string text, Font font) { AddRun(text, font, ForeColor); }
   void AddRun(string text, Font font, Color colour) {
     if (text == "") return;
-    SelectionStart = TextLength;
-    SelectionFont = font;
-    SelectionColor = colour;
-    runs.Add(Tuple.Create(TextLength, new Font(font, font.Style)));
-    AppendText(text);
+    // Words that look the same go in together, which is much quicker on a long page.
+    if (waiting.Length > 0 && (waitingColour != colour || !waitingFont.Equals(font))) Settle();
+    if (waiting.Length == 0) { waitingFont = new Font(font, font.Style); waitingColour = colour; settled = TextLength; }
+    waiting.Append(text);
+  }
+  readonly StringBuilder waiting = new StringBuilder();
+  Font waitingFont;
+  Color waitingColour;
+  int settled;
+  int End { get { return waiting.Length > 0 ? settled + waiting.Length : TextLength; } }
+  void Settle() {
+    if (waiting.Length == 0) return;
+    SelectionStart = settled;
+    SelectionFont = waitingFont;
+    SelectionColor = waitingColour;
+    runs.Add(Tuple.Create(settled, waitingFont));
+    AppendText(waiting.ToString());
+    waiting.Clear();
   }
   void AddJump(string label, Font font, string page, string address) {
-    int from = TextLength;
+    int from = End;
     using (var under = new Font(font, font.Style | FontStyle.Underline)) AddRun(label, under, LinkColour.IsEmpty ? ForeColor : LinkColour);
-    jumps.Add(new Jump { From = from, To = TextLength, Page = page, Address = address });
+    jumps.Add(new Jump { From = from, To = End, Page = page, Address = address });
   }
   void AddWords(string line, Font font) {
     int at = 0;
@@ -100,7 +113,17 @@ sealed class FormattedPage : RichTextBox {
     AddRun(line.Substring(at), font);
   }
 
+  [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessage")]
+  static extern IntPtr SendPlain(IntPtr h, int m, IntPtr w, IntPtr l);
   internal void Render(string source, Font font, Color colour) {
+    // Nothing is drawn until the page is complete. Windows shows a hidden box when drawing is turned back on, so hidden ones are left alone.
+    bool still = Visible && IsHandleCreated;
+    if (still) SendPlain(Handle, 0xB, IntPtr.Zero, IntPtr.Zero);
+    try { Write(source, font, colour); } finally { if (still) SendPlain(Handle, 0xB, new IntPtr(1), IntPtr.Zero); }
+    Invalidate();
+  }
+  void Write(string source, Font font, Color colour) {
+    waiting.Clear();
     ClearRuns();
     Font = font;
     ForeColor = colour;
@@ -110,7 +133,7 @@ sealed class FormattedPage : RichTextBox {
     foreach (string raw in source.Replace("\r", "").Split('\n')) {
       sourceLine++;
       if (raw.StartsWith("```")) { code = !code; continue; }
-      sourceLines.Add(Tuple.Create(TextLength, sourceLine));
+      sourceLines.Add(Tuple.Create(End, sourceLine));
       string line = raw;
       int level = 0; bool quote = false;
       if (!code) {
@@ -140,8 +163,8 @@ sealed class FormattedPage : RichTextBox {
       }
       AddRun("\n", font);
     }
+    Settle();
     Select(0, 0);
-    Invalidate();
   }
 
   // The Windows text box takes pictures as a small drawing (WMF) that holds the pixels.
@@ -172,6 +195,7 @@ sealed class FormattedPage : RichTextBox {
   bool AddPicture(string address) {
     string file = PictureFile(address);
     if (file == null || SolidGlyphs) return false;
+    Settle();
     try {
       using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
       using (var image = Image.FromStream(stream, false, false)) {
@@ -237,7 +261,10 @@ sealed class FormattedPage : RichTextBox {
 
 sealed partial class Companion {
   internal readonly FormattedPage formattedPage = new FormattedPage();
+  // Opening a page sets its mode and then shows it. The mode would draw the page a first time for nothing.
+  bool holdPage;
   internal void UpdatePageView() {
+    if (holdPage) return;
     if (formattedPage.Parent == null) page.Controls.Add(formattedPage);
     bool marked = Regex.IsMatch(editor.Text, @"(?m)^(#{1,6}\s|\s*- \[|\s*- |```|>)|\*\*.+?\*\*|\[\[.+?\]\]|\[[^\]]*\]\([^)]+\)");
     bool show = view != "Tasks" && typingMode == "Plain text" && marked;

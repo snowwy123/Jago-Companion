@@ -24,18 +24,26 @@ sealed partial class Companion {
   internal List<OpenTask> OpenTasks() {
     var found = new List<OpenTask>();
     foreach (var n in store.Notes) {
-      var lines = (n == current ? editor.Text : n.Body ?? "").Split('\n');
-      bool code = false;
-      for (int i = 0; i < lines.Length; i++) {
-        if (lines[i].StartsWith("```")) code = !code;
-        if (code) continue;
-        var m = TaskDates.Line.Match(lines[i]);
-        if (!m.Success || m.Groups[2].Value != " " || m.Groups[4].Value.Trim() == "") continue;
-        string text = m.Groups[4].Value.Trim();
-        found.Add(new OpenTask { Page = n, Line = i, Text = text, Due = TaskDates.Due(text), Repeat = TaskDates.Repeat(text) });
-      }
+      // A page is only read again once its words have changed.
+      string body = n == current ? editor.Text : n.Body ?? "";
+      if (n.Tasks == null || !String.Equals(n.TasksIn, body)) { n.Tasks = TasksOn(n, body); n.TasksIn = body; }
+      found.AddRange(n.Tasks);
     }
     return found.OrderBy(t => t.Due ?? DateTime.MaxValue).ThenByDescending(t => t.Page.ModifiedUtc).ThenBy(t => t.Line).ToList();
+  }
+  static OpenTask[] TasksOn(Note n, string body) {
+    var found = new List<OpenTask>();
+    var lines = body.Split('\n');
+    bool code = false;
+    for (int i = 0; i < lines.Length; i++) {
+      if (lines[i].StartsWith("```")) code = !code;
+      if (code) continue;
+      var m = TaskDates.Line.Match(lines[i]);
+      if (!m.Success || m.Groups[2].Value != " " || m.Groups[4].Value.Trim() == "") continue;
+      string text = m.Groups[4].Value.Trim();
+      found.Add(new OpenTask { Page = n, Line = i, Text = text, Due = TaskDates.Due(text), Repeat = TaskDates.Repeat(text) });
+    }
+    return found.ToArray();
   }
 
   // Stickies keep their own copy while being typed in, so they write it down before a page is changed here.

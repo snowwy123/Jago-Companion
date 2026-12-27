@@ -50,7 +50,7 @@ sealed partial class Companion:Form {
 
  internal void NewNote(string title,string body){if(!SaveNow())return;editor.ReadOnly=false;loading=true;taskEntry.Clear();loading=false;current=store.Create(title,body,filter=="All notebooks"||filter=="Favourites"?"":filter);store.SetTitle(current,title);SetView("Notes");RefreshNotes();SelectNote(current);ShowWindow();editor.SelectionStart=editor.TextLength;editor.Focus();}
 
- internal void SelectNote(Note n){if(current!=n&&!SaveNow())return;loading=true;editor.ReadOnly=false;current=n;if(!store.Titles.ContainsKey(store.Relative(n.Path)))store.SetTitle(n,n.Title);editor.Text=n.Body;taskEntry.Text=LoadTaskDraft(n.Path);heading.Text=n.Title;LoadNoteMode(n);notes.SelectedItem=n;loading=false;RefreshTasks();if(view=="Tasks")tasks.Visible=true;UpdatePageView();Tell(store.Relative(n.Path));}
+ internal void SelectNote(Note n){if(current!=n&&!SaveNow())return;loading=true;editor.ReadOnly=false;current=n;if(!store.Titles.ContainsKey(store.Relative(n.Path)))store.SetTitle(n,n.Title);editor.Text=n.Body;taskEntry.Text=LoadTaskDraft(n.Path);heading.Text=n.Title;holdPage=true;try{LoadNoteMode(n);}finally{holdPage=false;}notes.SelectedItem=n;loading=false;RefreshTasks();if(view=="Tasks")tasks.Visible=true;UpdatePageView();Tell(store.Relative(n.Path));}
 
  internal void RefreshNotes(bool rebuild=true){
   loading=true;

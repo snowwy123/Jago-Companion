@@ -4,7 +4,7 @@ using System;using System.IO;using System.Linq;using System.Collections.Generic;
 
 sealed class Preferences {public string Home="",Theme="Sketchbook",Last="",StartupView="Last note",AfterCapture="Preview and annotate",CaptureFolder="",Typing="Plain text",EditorFont="Segoe UI";public string[] RecentColours=new string[0];public bool FilePreviewEnabled=false;public bool FocusNote=false;public bool TrayClose=true,Top=false,Locked=false,Compact=false,Borderless=true,CaptureButton=false,CaptureNotice=true,Memo=false;public int Width=1060,Height=720,X=-1,Y=-1,Delay=0,Opacity=100;public bool Frame=false,Snap=true;public string CaptureFormat="PNG";public int WidgetOpacity=100;public bool WidgetLocked=false,WidgetTop=true,WidgetSnap=true;public int WidgetX=int.MinValue,WidgetY=int.MinValue;public float EditorSize=12;public int SavePause=1500,UiRevision=0;public bool DueNotice=true;public string LastDueNotice="";public bool SpellEnabled=false,HoverMemoTools=true;public string SpellLanguage="",CaptureAction="region";public string NoteKey="Control, Alt, N",RegionKey="Control, Alt, S",WindowKey="Control, Alt, W";public string[] Quick=new[]{"New note","New task list","Region capture","Captures"};}
 
-sealed class Note {public string Path,Title,Body,Stamp;public DateTime ModifiedUtc;public override string ToString(){return Title;}}
+sealed class Note {public string Path,Title,Body,Stamp;public DateTime ModifiedUtc;internal string TasksIn;internal OpenTask[] Tasks;public override string ToString(){return Title;}}
 
 sealed class Store {
 

@@ -27,6 +27,7 @@ sealed class SlimScroll : Control {
   void Follow() { if (IsDisposed || field.IsDisposed) return; var place = new Rectangle(field.Right - Width - 2, field.Top + 2, Width, Math.Max(10, field.Height - 4)); if (Bounds != place) Bounds = place; }
   internal void Look() {
     if (IsDisposed || field.IsDisposed || !field.IsHandleCreated) return;
+    if (!field.Visible) { if (Visible) Visible = false; return; }
     var point = Point.Empty; SendMessage(field.Handle, 0x4DD, IntPtr.Zero, ref point);
     int height = field.GetPositionFromCharIndex(field.TextLength).Y + point.Y + field.Font.Height + 8;
     bool show = Awake && field.Visible && height > field.ClientSize.Height + 4;

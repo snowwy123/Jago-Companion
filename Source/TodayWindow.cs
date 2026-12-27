@@ -123,7 +123,16 @@ sealed class TodayList : ListBox {
     BorderStyle = BorderStyle.None;
     IntegralHeight = false;
   }
+  // What the rows were made from. Saving a page often changes no task, and then only a redraw is needed.
+  List<OpenTask> shown;
+  int shownWide;
+  readonly Dictionary<string, int> heights = new Dictionary<string, int>();
+  static bool Same(OpenTask a, OpenTask b) { return ReferenceEquals(a, b) || a.Page == b.Page && a.Line == b.Line && a.Text == b.Text; }
   internal void Fill(List<OpenTask> tasks, DateTime day) {
+    if (shown != null && today == day && shownWide == ClientSize.Width && shown.Count == tasks.Count && shown.Zip(tasks, Same).All(x => x)) { Invalidate(); return; }
+    if (shownWide != ClientSize.Width || heights.Count > 20000) heights.Clear();
+    shown = tasks;
+    shownWide = ClientSize.Width;
     today = day;
     int top = TopIndex, chosen = SelectedIndex;
     string last = null;
@@ -149,9 +158,12 @@ sealed class TodayList : ListBox {
     if (e.Index < 0 || e.Index >= Items.Count) return;
     var t = Items[e.Index] as OpenTask;
     if (t == null) { e.ItemHeight = JagoLook.Px((string)Items[e.Index] == Nothing ? 70 : 34); return; }
+    int known;
+    if (shownWide == ClientSize.Width && heights.TryGetValue(t.Text, out known)) { e.ItemHeight = known; return; }
     using (var font = Body()) {
       var words = TextRenderer.MeasureText(e.Graphics, TaskDates.Plain(t.Text), font, new Size(Math.Max(60, ClientSize.Width - JagoLook.Px(44)), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
       e.ItemHeight = Math.Min(250, words.Height + JagoLook.Px(30));
+      if (shownWide == ClientSize.Width) heights[t.Text] = e.ItemHeight;
     }
   }
   protected override void OnResize(EventArgs e) {
